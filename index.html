@@ -160,7 +160,10 @@
         .matchday-title { font-size: 16px; color: var(--accent-color); margin-bottom: 15px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px; }
         .fixture-row { display: flex; background: linear-gradient(90deg, rgba(20,20,20,1) 0%, rgba(30,30,30,1) 100%); border: 1px solid var(--border-light); margin-bottom: 12px; border-radius: 12px; padding: 20px 25px; align-items: center; transition: 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.3); cursor: pointer;}
         .fixture-row:hover { border-color: rgba(255,255,255,0.2); transform: translateY(-3px); box-shadow: 0 8px 15px rgba(0,0,0,0.5); }
-        .fixture-time-info { width: 100px; display: flex; flex-direction: column; font-size: 14px; color: var(--text-main); font-weight: bold; border-right: 1px solid var(--border-light); padding-right: 20px; }
+        .fixture-time-info { min-width: 165px; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--text-main); font-weight: bold; border-right: 1px solid var(--border-light); padding-right: 18px; }
+        .fixture-channel-box { display: flex; align-items: center; justify-content: flex-end; }
+        .fixture-channel-logo { height: 22px; max-width: 72px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+        .fixture-channel-badge { background: rgba(120, 40, 200, 0.25); border: 1px solid rgba(168, 85, 247, 0.5); color: #fff; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 4px; white-space: nowrap; letter-spacing: 0.4px; }
         .fixture-teams-wrapper { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 30px; }
         .fixture-team { flex: 1; display: flex; align-items: center; font-size: 16px; font-weight: 600; }
         .fixture-team.home { justify-content: flex-end; text-align: right; }
@@ -972,7 +975,7 @@
         }
 
         function initCountdown() {
-            const countDownDate = new Date("Dec 22, 2026 13:00:00").getTime();
+            const countDownDate = new Date("2026-12-22T15:00:00+01:00").getTime();
             setInterval(function() {
                 const now = new Date().getTime();
                 const distance = countDownDate - now;
@@ -1379,15 +1382,36 @@
 
             if(dayMatches.length === 0) { container.innerHTML = `<p style="text-align:center; padding:30px;">${dict['noMatchDate'] || "Bu tarihte maç bulunmuyor."}</p>`; return; }
 
+           const channelLogos = {
+                "beinsports1": "beinsports1.png",
+                "beinsports2": "beinsports2.png",
+                "beinsports3": "beinsports3.png",
+                "beinsports4": "beinsports4.png",
+                "beinsports5": "beinsports5.png",
+                "beinsportsmax1": "beinsportsmax1.png",
+                "beinsportsmax2": "beinsportsmax2.png",
+                "beinsportshaber": "beinsportshaber.png"
+            };
+
+            function getChannelLogo(rawChannel) {
+                if (!rawChannel) return "";
+                let val = cleanValue(rawChannel);
+                if (val.startsWith("http://") || val.startsWith("https://")) return val;
+                let key = formatTeamName(val);
+                return channelLogos[key] || (key + ".png");
+            }
+
             const matchesByGroup = {};
             dayMatches.forEach(m => {
                 const keys = Object.keys(m);
                 const grup = cleanValue(m[keys[0]]); 
                 if(!matchesByGroup[grup]) matchesByGroup[grup] = [];
                 const originalIndex = allMatches.indexOf(m);
+                const kanalKey = keys.find(k => k.toLowerCase().includes('kanal'));
                 matchesByGroup[grup].push({
                     index: originalIndex,
                     saat: cleanValue(m[keys.find(k => k.includes('Saat')) || keys[3]]),
+                    kanal: kanalKey ? cleanValue(m[kanalKey]) : "",
                     ev: cleanValue(m[keys.find(k => k.includes('Ev S')) || keys[4]]) || "",
                     dep: cleanValue(m[keys.find(k => k.includes('Dep') && !k.includes('Skor')) || keys[5]]) || "",
                     evSkor: cleanValue(m[keys.find(k => k.includes('Ev Skor')) || keys[6]]),
@@ -1397,6 +1421,41 @@
             });
 
             let html = '';
+            for (const [grupAdi, grupMaclari] of Object.entries(matchesByGroup)) {
+                grupMaclari.sort((a,b) => parseMatchDate("01 Ocak 2026", a.saat) - parseMatchDate("01 Ocak 2026", b.saat));
+                
+                let displayGrupAdi = grupAdi.replace(/Grup/ig, groupWord);
+
+                html += `<div class="matchday-container"><div class="matchday-title">${displayGrupAdi}</div>`;
+                grupMaclari.forEach(m => {
+                    const evName = getProperName(m.ev); const depName = getProperName(m.dep);
+                    const evLogo = findLogo(m.ev); const depLogo = findLogo(m.dep);
+                    const mTime = m.saat ? `${m.saat}` : '';
+                    const chLogo = getChannelLogo(m.kanal);
+                    const channelHtml = m.kanal
+                        ? `<div class="fixture-channel-box">
+                               <img src="${chLogo}" alt="${m.kanal}" title="${m.kanal}" class="fixture-channel-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
+                               <span class="fixture-channel-badge" style="display:none;">${m.kanal}</span>
+                           </div>`
+                        : '';
+                    let scoreHtml = '';
+                    if (m.durum === "Oynanmadı" || m.evSkor === "" || m.evSkor === undefined) { scoreHtml = `<div class="fixture-score-box unplayed">${vsText}</div>`; } else { scoreHtml = `<div class="fixture-score-box">${m.evSkor} - ${m.depSkor}</div>`; }
+                    html += `
+                    <div class="fixture-row" onclick="openMatchStats(${m.index})">
+                        <div class="fixture-time-info">
+                            <span>${mTime}</span>
+                            ${channelHtml}
+                        </div>
+                        <div class="fixture-teams-wrapper">
+                            <div class="fixture-team home">${evName}<img src="${evLogo}" class="fixture-logo"></div>
+                            ${scoreHtml}
+                            <div class="fixture-team away"><img src="${depLogo}" class="fixture-logo">${depName}</div>
+                        </div>
+                    </div>`;
+                });
+                html += `</div>`;
+            }
+            container.innerHTML = html;
             for (const [grupAdi, grupMaclari] of Object.entries(matchesByGroup)) {
                 grupMaclari.sort((a,b) => parseMatchDate("01 Ocak 2026", a.saat) - parseMatchDate("01 Ocak 2026", b.saat));
                 
