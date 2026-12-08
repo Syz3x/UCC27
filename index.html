@@ -1367,7 +1367,7 @@
             }
         }
 
-        function renderFixturesByDate(selectedRawDate) {
+       function renderFixturesByDate(selectedRawDate) {
             if(!matchesLoaded) return;
             const container = document.getElementById('fixtures-container');
             const lang = document.getElementById('lang-selector').value;
@@ -1382,7 +1382,7 @@
 
             if(dayMatches.length === 0) { container.innerHTML = `<p style="text-align:center; padding:30px;">${dict['noMatchDate'] || "Bu tarihte maç bulunmuyor."}</p>`; return; }
 
-           const channelLogos = {
+            const channelLogos = {
                 "beinsports1": "beinsports1.png",
                 "beinsports2": "beinsports2.png",
                 "beinsports3": "beinsports3.png",
@@ -1446,31 +1446,6 @@
                             <span>${mTime}</span>
                             ${channelHtml}
                         </div>
-                        <div class="fixture-teams-wrapper">
-                            <div class="fixture-team home">${evName}<img src="${evLogo}" class="fixture-logo"></div>
-                            ${scoreHtml}
-                            <div class="fixture-team away"><img src="${depLogo}" class="fixture-logo">${depName}</div>
-                        </div>
-                    </div>`;
-                });
-                html += `</div>`;
-            }
-            container.innerHTML = html;
-            for (const [grupAdi, grupMaclari] of Object.entries(matchesByGroup)) {
-                grupMaclari.sort((a,b) => parseMatchDate("01 Ocak 2026", a.saat) - parseMatchDate("01 Ocak 2026", b.saat));
-                
-                let displayGrupAdi = grupAdi.replace(/Grup/ig, groupWord);
-
-                html += `<div class="matchday-container"><div class="matchday-title">${displayGrupAdi}</div>`;
-                grupMaclari.forEach(m => {
-                    const evName = getProperName(m.ev); const depName = getProperName(m.dep);
-                    const evLogo = findLogo(m.ev); const depLogo = findLogo(m.dep);
-                    const mTime = m.saat ? `${m.saat}` : '';
-                    let scoreHtml = '';
-                    if (m.durum === "Oynanmadı" || m.evSkor === "" || m.evSkor === undefined) { scoreHtml = `<div class="fixture-score-box unplayed">${vsText}</div>`; } else { scoreHtml = `<div class="fixture-score-box">${m.evSkor} - ${m.depSkor}</div>`; }
-                    html += `
-                    <div class="fixture-row" onclick="openMatchStats(${m.index})">
-                        <div class="fixture-time-info">${mTime}</div>
                         <div class="fixture-teams-wrapper">
                             <div class="fixture-team home">${evName}<img src="${evLogo}" class="fixture-logo"></div>
                             ${scoreHtml}
